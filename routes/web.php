@@ -168,6 +168,11 @@ Route::post('/ongkir', [
     'getCost'
 ]);
 
+Route::post('/cost', [
+    RajaOngkirController::class,
+    'getCost'
+]);
+
 Route::get('/cek-ongkir', function () {
     return view('ongkir');
 });

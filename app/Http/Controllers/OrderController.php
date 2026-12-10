@@ -166,10 +166,15 @@ class OrderController extends Controller
         $grossAmount = $totalHarga + $order->biaya_ongkir;
 
         // Midtrans configuration
-        Config::$serverKey = config('midtrans.server_key');
+        Config::$serverKey = trim(config('midtrans.server_key'));
+        Config::$clientKey = trim(config('midtrans.client_key'));
+
         Config::$isProduction = false;
         Config::$isSanitized = true;
         Config::$is3ds = true;
+
+        // Pastikan tidak ada konfigurasi cURL tambahan
+        Config::$curlOptions = [];
 
         // Generate unique order_id
         $orderId = $order->id . '-' . time();
@@ -180,9 +185,9 @@ class OrderController extends Controller
                 'gross_amount' => (int) $grossAmount, // Pastikan gross_amount adalah integer
             ],
             'customer_details' => [
-                'first_name' => $customer->nama,
-                'email' => $customer->email,
-                'phone' => $customer->hp,
+                'first_name' => $customer->nama ?? 'Budi Santoso',
+                'email' => $customer->email ?? 'example@gmail.com',
+                'phone' => $customer->hp ?? '0123456789',
             ],
         ];
 
@@ -248,11 +253,17 @@ class OrderController extends Controller
 
     public function invoiceFrontend($id)
     {
-        $order = Order::findOrFail($id);
+        $customer = Customer::where('user_id', Auth::id())->firstOrFail();
+
+        $order = Order::with([
+            'customer.user',
+            'orderItems.produk.kategori',
+        ])
+            ->where('customer_id', $customer->id)
+            ->findOrFail($id);
+
         return view('backend.v_pesanan.invoice', [
-            'judul' => 'Pesanan',
-            'subJudul' => 'Pesanan Proses',
-            'judul' => 'Data Transaksi',
+            'judul' => 'Invoice Pesanan',
             'order' => $order,
         ]);
     }
